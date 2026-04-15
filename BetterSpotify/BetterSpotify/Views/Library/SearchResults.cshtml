@@ -1,0 +1,73 @@
+﻿@if (ViewData["searchTracks"] != null)
+{
+    if (ViewData["searchTracks"].ToString() == "no_tracks")
+    {
+        <div class="text-gray-400 mb-4">No tracks found ... please try another search term!</div>
+    }
+    else
+    {
+        var tracks = (string[,])ViewData["searchTracks"];
+        if ((string)ViewData["SearchOrPlaylist"] == "Playlist")
+        {
+            List<string> playListHeader = ViewData["playlistHeader"] as List<string>;
+
+            <div class="flex items-center mb-6 space-x-4">
+                <img class="w-32 h-32 rounded shadow-lg" src="@playListHeader[3]" alt="Playlist Image">
+                <div class="flex flex-col justify-center">
+                    <div class="text-lg font-bold">@playListHeader[0]</div>
+                    <div class="text-sm text-gray-300">@playListHeader[2]</div>
+                    <div class="flex items-center text-sm text-gray-400 mt-1">
+                        <div>@playListHeader[1]</div>
+                        <button class="ml-2 text-fuchsia-600 playlistUri flex items-center justify-center" data-trackuri="@playListHeader[4]" data-position="0">
+                            <i class="fa-solid fa-play fa-lg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @for (int i = 0; i < tracks.GetLength(0); i++)
+        {
+            if (tracks[i, 0] == null) break;
+
+            string state = tracks[i, 4] == "true" ? "true" : "false";
+
+            <div class="flex items-center mb-4 p-2 rounded-lg hover:bg-gray-800 transition">
+                <img class="w-16 h-16 rounded shadow" src="@tracks[i, 2]" alt="Track Image">
+                <div class="ml-4 flex-1">
+                    <div class="text-lg font-semibold">@tracks[i, 0]</div>
+                    <div class="flex items-center space-x-4 mt-1 text-sm text-gray-300">
+                        <div class="artist">@tracks[i, 1]</div>
+                        <button class="like text-fuchsia-600 flex items-center justify-center" data-state="@state" data-id="@tracks[i, 5]">
+                            @if (state == "true")
+                            {
+                                <i class="fa-solid fa-heart"></i>
+                            }
+                            else
+                            {
+                                <i class="fa-regular fa-heart"></i>
+                            }
+                        </button>
+                        @if ((string)ViewData["SearchOrPlaylist"] == "Playlist")
+                        {
+                            List<string> playListHeader = ViewData["playlistHeader"] as List<string>;
+                            <button class="playlistUri text-fuchsia-600 flex items-center justify-center" data-trackuri="@playListHeader[4]" data-position="@i">
+                                <i class="fa-solid fa-play"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="trackUri text-fuchsia-600 flex items-center justify-center" data-trackuri="@tracks[i, 3]">
+                                <i class="fa-solid fa-play"></i>
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+}
+else
+{
+    <div class="text-gray-400 mb-4">Start typing to search ...</div>
+}

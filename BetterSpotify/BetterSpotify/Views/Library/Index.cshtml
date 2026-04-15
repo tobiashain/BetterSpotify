@@ -1,0 +1,512 @@
+﻿@model string
+@{
+    ViewBag.Title = "Library";
+}
+
+<div class="bg-black text-white font-sans w-screen h-screen flex overflow-hidden">
+    <!-- Sidebar -->
+    <aside class="w-1/5 p-4 bg-gray-800 overflow-y-auto">
+        <!-- Home -->
+        <div class="flex items-center mb-6 text-fuchsia-600 fixed bg-gray-800">
+        </div>
+        <!-- Library -->
+        <!--Dynamically Added by UserPlaylist.cshtml-->
+        <div class="mt-8" id="userPlaylistContainer">
+            @Html.Partial("UserPlaylist", ViewData["userPlaylists"])            
+        </div>
+    </aside>
+    <!-- Main Content -->
+    <main class="w-4/5 p-4 ml-auto overflow-y-auto">
+        <div class="flex flex-row mb-8">
+            <!-- Search -->
+            <div class="w-1/3">               
+                <input id="searchInput" class="ml-2 text-black"></input>
+            </div>
+            <div class="w-1/3">
+                <button id="RecommendationButton"><i class="fa-solid fa-sliders"></i> Generate Recommendation Playlist</button>
+            </div>
+        </div>
+
+        <!--Dynamically Added by SearchResults.cshtml-->
+        <div id="searchResultsContainer">
+            @Html.Partial("SearchResults", ViewData["searchTracks"])
+        </div>
+
+
+        <script>
+            $(document).ready(function () {
+                $(document).on('click', '.like', function () {
+                    var $button = $(this);
+                    var state = $button.attr('data-state');
+                    var id = $button.attr('data-id');
+                    likeState(state, id, $button);
+                });
+
+                function likeState(state, id, $button) {
+                    $.ajax({
+                        url: '/Library/ChangeLikeState',
+                        method: 'POST',
+                        data: { state: state, id: id },
+                        success: function (response) {
+                            //Changing Liked to Unliked and vice versa
+                            if (response === "Success") {
+                                console.log(response);
+                                var newState = state === "true" ? "false" : "true";
+                                $button.attr('data-state', newState);
+                                var $icon = $button.find('i');
+                                if (newState === "true") {
+                                    $icon.removeClass('fa-regular').addClass('fa-solid');
+                                } else {
+                                    $icon.removeClass('fa-solid').addClass('fa-regular');
+                                }
+                            } else {
+                                console.error('Error:', response);
+                            }
+                        },
+                        error: function (error) {
+                            console.error('Error:', error);
+                        }
+                    });
+                }
+
+                $('#RecommendationButton').click(function () {
+                    $.ajax({
+                        url: '/Library/CreatePlaylist',
+                        type: 'GET',
+                        success: function (data) {
+                            $('#userPlaylistContainer').html(data);
+                        },
+                        error: function (error) {
+                            console.error('Error:', error);
+                        }
+                    });
+                });
+
+                function changeTrack(trackUri) {
+                    $.ajax({
+                        url: '/Library/ChangeCurrentTrack',
+                        method: 'POST',
+                        data: { trackUri: trackUri },
+                        success: function (response) {
+                            console.log(response);
+                        },
+                        error: function (error) {
+                            console.error('Error:', error);
+                        }
+                    });
+                }
+
+                $(document).on('click', '.trackUri', function () {
+                    var trackUri = $(this).data('trackuri');
+                    changeTrack(trackUri);
+                });
+
+                function changeTrack(trackUri, position) {
+                    $.ajax({
+                        url: '/Library/ChangeCurrentTrack',
+                        method: 'POST',
+                        data: { trackUri: trackUri, position: position },
+                        success: function (response) {
+                            console.log(response);
+                        },
+                        error: function (error) {
+                            console.error('Error:', error);
+                        }
+                    });
+                }
+
+                $(document).on('click', '.playlistUri', function () {
+                    var trackUri = $(this).data('trackuri');
+                    var position = $(this).data('position');
+                    changeTrack(trackUri, position);
+                });
+
+                $(document).on('click', '.playlist', function () {
+                    console.log("Test");
+                    var playlistID = $(this).data('playlistid');
+                    $.ajax({
+                        url: '/Library/ShowPlaylistContent',
+                        method: 'POST',
+                        data: { playlistID: playlistID },
+                        success: function (data) {
+                            //Return data is the html structure
+                            $("#searchResultsContainer").html(data);
+                            console.log(data);
+                        },
+                        error: function () {
+                            console.log('Error in AJAX request');
+                        }
+                    });
+                });
+
+                var debounceTimeout;
+                $("#searchInput").on("input", function () {
+                    clearTimeout(debounceTimeout);
+                    debounceTimeout = setTimeout(function () {
+                        var searchTerm = $("#searchInput").val();
+
+                        if (searchTerm !== null || searchTerm.trim() !== "") {
+                            searchTerm = searchTerm;
+                        } else {
+                            searchTerm = "";
+                        }
+
+                        $.ajax({
+                            url: '/Library/Search',
+                            type: 'POST',
+                            data: { searchTerm: searchTerm },
+                            success: function (data) {
+                                //Return data is the html structure
+                                $("#searchResultsContainer").html(data);
+                                console.log("sucess");
+                            },
+                            error: function () {
+                                console.log('Error in AJAX request');
+                            }
+                        });
+
+                    }, 50);
+                }).trigger("input");
+            });
+        </script>
+    </main>
+</div>
+
+<footer>
+
+    <style>
+        input[type="range"]::-webkit-slider-thumb {
+            width: 15px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 15px;
+            background: #FFF;
+            box-shadow: -405px 0 0 400px #c026d3;
+            border-radius: 50%;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 15px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 15px;
+            background: #FFF;
+            box-shadow: -405px 0 0 400px #c026d3;
+            border-radius: 50%;
+        }
+
+        #songduration input[type="range"]::-webkit-slider-thumb {
+            width: 15px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 15px;
+            background: none;
+            box-shadow: -405px 0 0 400px #c026d3;
+            border-radius: 50%;
+        }
+
+        #songduration input[type="range"]::-moz-range-thumb {
+            width: 15px;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 15px;
+            background: none;
+            box-shadow: -405px 0 0 400px #c026d3;
+            border-radius: 50%;
+        }
+    </style>
+
+    <!-- Current Song Element -->
+    <div id="player" class="flex w-full bg-gray-900 p-4 pb-9 fixed bottom-0">
+        <div class="flex w-1/3 pl-8">
+            <div class="flex items-center" id="nowPlaying">
+                <img class="w-[5em] h-[5em] rounded" id="coverImage" alt="Album Cover" src="https://i.scdn.co/image/ab67616d00001e02eec121fb6ea3b436c1d132d6">
+                <div class="ml-4">
+                    <div id="trackInfo" class="text-black"><div>En Aften Ved Svanefossen</div><div>Beik Poel</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="w-1/3 text-fuchsia-600">
+            <!-- Middle (Controls) -->
+            <div class="flex items-center justify-center space-x-4 mt-4 mx-auto">
+                <button class="w-20 h-20" disabled></button>
+
+                <button class="w-10 h-10" id="previousTrack" title="Previous">
+                    <i class="fa-solid fa-backward fa-xl" aria-hidden="true"></i>
+                </button>
+                <button class="w-14 h-14" id="togglePlay" title="Play/Pause">
+                    <i id="playpauseIcon" class="fa-solid fa-2xl fa-play" aria-hidden="true"></i>
+                </button>
+                <button class="w-10 h-10" id="nextTrack" title="Next">
+                    <i class="fa-solid fa-forward fa-xl" aria-hidden="true"></i>
+                </button>
+
+                <button class="w-20 h-20" id="shuffleInRecommendations" title="Recommendations">
+                    <i class="fa-solid fa-xl fa-arrows-turn-to-dots fixed"></i>
+                    <i id="turnonoff-shuffle" class="fa-solid fa-xl fa-slash absolute"></i>
+                </button>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="flex w-full">
+                <div id="songprogress" class="flex ml-2 mr-2 h-4 w-1/6 items-center content-center justify-center">
+                    --:--
+                </div>
+                <div class="flex w-4/6 items-center content-center justify-center">
+                    <input class="rounded-lg overflow-hidden appearance-none bg-gray-400 h-1 w-full" type="range" id="songduration" min="0" max="100" step="0.001" value="0">
+                </div>
+                <div id="songdurationleft" class="flex ml-2 mr-2 h-4 w-1/6 items-center content-center justify-center">
+                    - --:--
+                </div>
+            </div>
+        </div>
+        <div class="flex w-1/3 flex-row-reverse pr-8 items-center content-center">
+            <input class="rounded-lg overflow-hidden appearance-none bg-gray-400 h-3" type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.15">
+        </div>
+    </div>
+</footer>
+
+<script src="https://sdk.scdn.co/spotify-player.js"></script>
+
+<script>
+    window.onSpotifyWebPlaybackSDKReady = () => {
+        const token = '@ViewData["AccessToken"]';
+        var deviceID = '';
+        const player = new Spotify.Player({
+            name: 'BetterSpotify',
+            getOAuthToken: cb => { cb(token); },
+            volume: 0.15
+        });
+
+        // Ready
+        player.addListener('ready', ({ device_id }) => {
+            //make device_id into ViewData
+            deviceID = device_id;
+            console.log('Ready with Device ID', deviceID);
+
+            const connect_to_device = () => {
+                console.log("Changing to device");
+                let change_device = fetch("https://api.spotify.com/v1/me/player", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        device_ids: [deviceID],
+                        play: false
+                    }),
+                    headers: new Headers({
+                        Authorization: `Bearer ${token}`,
+                    }),
+                }).then((response) => console.log(response));
+            };
+
+            connect_to_device();
+        });
+
+        // Not Ready
+        player.addListener('not_ready', ({ device_id }) => {
+            console.log('Device ID has gone offline', device_id);
+        });
+
+        player.addListener('initialization_error', ({ message }) => {
+            console.error('Initialization Error:', message);
+        });
+
+        player.addListener('authentication_error', ({ message }) => {
+            console.error('Authentication Error:', message);
+        });
+
+        player.addListener('account_error', ({ message }) => {
+            console.error('Account Error:', message);
+
+            //hide get element by id player
+            //document.getElementById('player').style.display = 'none';
+        });
+
+        player.addListener('player_state_changed', state => {
+            if (!state) return;
+
+            updateNowPlaying(state.track_window.current_track, state.paused);
+        });
+
+        document.getElementById('togglePlay').onclick = function () {
+            player.togglePlay();
+            document.getElementById('togglePlay').blur();
+        };
+
+        document.getElementById('previousTrack').onclick = function () {
+            player.previousTrack();
+            document.getElementById('previousTrack').blur();
+        };
+
+        document.getElementById('nextTrack').onclick = function () {
+            player.nextTrack();
+            document.getElementById('nextTrack').blur();
+        };
+
+
+
+        //volume slider and change volume in player
+        const volumeSlider = document.getElementById('volumeSlider');
+        volumeSlider.addEventListener('input', function () {
+            const volume = parseFloat(this.value);
+            player.setVolume(volume);
+        });
+
+
+        player.activateElement();
+        player.connect();
+
+
+
+        let previousVolume = null;
+        let songPosition = null;
+        let songDuration = null;
+        let pauseState = null;
+
+        let songProgressMinSec = null;
+        let songLeftMinSec = null;
+
+        //progress bar and change progress in player
+        const ProgressBar = document.getElementById('songduration');
+        ProgressBar.addEventListener('input', function () {
+            const progressbarvalue = parseFloat(this.value);
+
+            player.seek(progressbarvalue * songDuration / 100);
+
+            //update song position
+            songPosition = progressbarvalue * songDuration / 100;
+        });
+
+        //get element by id songproress and songdurationleft
+        const songprogress = document.getElementById('songprogress');
+        const songdurationleft = document.getElementById('songdurationleft');
+
+        // Function to check and update volume
+        const checkAndUpdateHandler = async () => {
+
+            // Get the current volume
+            const currentVolume = await player.getVolume();
+
+            if (currentVolume !== previousVolume) {
+                // Volume has changed
+                console.log('Volume changed:', currentVolume);
+                // Update the volume slider
+                volumeSlider.value = currentVolume;
+
+                // Update the previousVolume for the next comparison
+                previousVolume = currentVolume;
+            }
+
+
+
+            //Get current player state and console log everything
+            player.addListener('player_state_changed', ({
+                position,
+                duration,
+                paused
+            }) => {
+                //update progress bar
+
+                ProgressBar.value = 100 / duration * position;
+
+
+                //songPosition / 60000 = seconds -> mm:ss
+                songProgressMinSec = Math.floor(songPosition / 60000) + ":" + (((songPosition % 60000) / 1000)).toFixed(0).padStart(2, '0');
+
+                //songDuration / 60000 = seconds -> mm:ss
+                songLeftMinSec = "-" + Math.floor((songDuration - songPosition) / 60000) + ":" + ((((songDuration - songPosition) % 60000) / 1000)).toFixed(0).padStart(2, '0');
+
+                songprogress.innerHTML = songProgressMinSec;
+                songdurationleft.innerHTML = songLeftMinSec;
+
+                songPosition = position;
+                songDuration = duration;
+                pauseState = paused;
+            });
+
+
+
+            //timeout for 100mx
+            setTimeout(checkAndUpdateHandler, 100);
+
+            if (!pauseState || songPosition == null) {
+                songPosition += 110;
+
+                //update progress bar
+                ProgressBar.value = 100 / songDuration * songPosition;
+
+                //songPosition / 60000 = seconds -> mm:ss
+                songProgressMinSec = Math.floor(songPosition / 60000) + ":" + (((songPosition % 60000) / 1000)).toFixed(0).padStart(2, '0');
+
+                //songDuration / 60000 = seconds -> mm:ss
+                songLeftMinSec = "-" + Math.floor((songDuration - songPosition) / 60000) + ":" + ((((songDuration - songPosition) % 60000) / 1000)).toFixed(0).padStart(2, '0');
+
+                songprogress.innerHTML = songProgressMinSec;
+                songdurationleft.innerHTML = songLeftMinSec;
+            }
+        };
+
+        // Call the function to start checking volume changes
+        checkAndUpdateHandler();
+    }
+
+    const updateNowPlaying = (track, paused) => {
+        const coverImage = document.getElementById('coverImage');
+        const trackInfo = document.getElementById('trackInfo');
+
+        coverImage.src = track.album.images[0].url;
+        trackInfo.innerHTML = `<div>${track.name}</div><div>${track.artists[0].name}</div>`;
+
+        //get element by id playpauseIcon
+        const playpauseIcon = document.getElementById('playpauseIcon');
+
+        if (paused) {
+            //remove class list fa-pause and add class list fa-play
+            playpauseIcon.classList.remove('fa-pause');
+            playpauseIcon.classList.add('fa-play');
+            console.log('Playback is paused');
+        } else {
+            //remove class list fa-play and add class list fa-pause
+            playpauseIcon.classList.remove('fa-play');
+            playpauseIcon.classList.add('fa-pause');
+            console.log('Currently playing:', track.name);
+        }
+    };
+
+
+    //button shuffle recomendations
+    var shuffleButton = document.getElementById('shuffleInRecommendations');
+    var shuffleState = false;
+
+    shuffleButton.addEventListener('click', function () {
+        var turnonoffIcon = document.getElementById('turnonoff-shuffle');
+
+        // Toggle the class between "absolute" and "hidden"
+        if (turnonoffIcon.classList.contains('absolute')) {
+            turnonoffIcon.classList.remove('absolute');
+            turnonoffIcon.classList.add('hidden');
+        } else {
+            turnonoffIcon.classList.remove('hidden');
+            turnonoffIcon.classList.add('absolute');
+        }
+
+        //send data to c# backend using json
+        if (turnonoffIcon.classList.contains('hidden')) {
+            shuffleState = true;
+        }
+        else {
+            shuffleState = false;
+        }
+
+        // Send data to C# backend using JSON
+        fetch('/Library/ShuffleInRecommendations', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                shuffleState: shuffleState
+            })
+        });
+    });
+</script>
+</script>

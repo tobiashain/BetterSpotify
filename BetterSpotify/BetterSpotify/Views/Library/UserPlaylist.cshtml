@@ -1,0 +1,16 @@
+﻿<div class="text-fuchsia-600 text-xl font-semibold mb-4" id="Library">Library</div>
+@if (ViewData["userPlaylists"] != null)
+{
+    var playlists = (string[,])ViewData["userPlaylists"];
+
+    @for (int i = 0; i < playlists.GetLength(0); i++)
+    {
+        <button class="playlist w-full text-left mb-3 p-2 rounded-lg hover:bg-gray-700 transition flex items-center" data-playlistid="@playlists[i, 3]" data-playlistURI="@playlists[i, 4]">
+            <img class="w-16 h-16 rounded shadow" src="@playlists[i, 2]" alt="Playlist Image">
+            <div class="ml-4">
+                <div class="text-lg font-bold">@playlists[i, 0]</div>
+                <div class="text-sm text-gray-300">@playlists[i, 1]</div>
+            </div>
+        </button>
+    }
+}
